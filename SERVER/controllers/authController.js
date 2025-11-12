@@ -1,7 +1,10 @@
 import sendResponse from "../helpers/sendResponse.js";
 import User from "../models/User.js";
-
+import Cookies from "js-cookie";
 import jwt from "jsonwebtoken";
+import dotenv from "dotenv";
+
+dotenv.config()
 
 const registerUser = async (req, res) => {
     try {
@@ -27,13 +30,14 @@ const registerUser = async (req, res) => {
 const loginUser = async (req,res) =>{
    try{
      const {email, password} = req.body
-    const findUser = await User.findOne({email: email})
+    const findUser = await User.findOne({email: email}).lean()
     if (!findUser) return sendResponse(res, 404, null, true, "User not found, kindly register first!");
 
-    if(!findUser.password === password) return sendResponse(res, 401, null, true, "Incorrect password!");
+    if(findUser.password !== password) return sendResponse(res, 401, null, true, "Incorrect password!");
 
-    const token = jwt.sign("token", process.env.AUTH_SECRECT);
+    const token = jwt.sign(findUser, process.env.AUTH_SECRET);
     console.log("token from authcontroller=> ", token);
+    Cookies.set("token", token)
 
     sendResponse(res, 200, {findUser, token}, false, "User logged in sucessfully!");
    }catch(error){
